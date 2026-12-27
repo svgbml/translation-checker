@@ -1,0 +1,7 @@
+{
+  "build": "node build.js",
+  "page": "dist/Translation-Checker.html",
+  "shots": [
+    { "name": "overview", "alt": "Het voorbeeld in Vertaalcontrole: Nederlandse en Engelse teksten naast elkaar", "dark": true, "steps": [{ "click": "#example" }] }
+  ]
+}

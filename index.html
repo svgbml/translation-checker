@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP -->
+<title>Vertaalcontrole</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <label class="file"><span data-t="choose"></span><input type="file" id="files" webkitdirectory></label>
+  <button type="button" id="again" data-t="again" hidden></button>
+  <p id="status" role="status"></p>
+  <div class="tools">
+    <label class="pick"><span class="hide" data-t="theme"></span><select id="theme"></select></label>
+    <button type="button" id="lang"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="clear" data-t="clear"></button>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<main>
+  <section id="start">
+    <h2 data-t="startTitle"></h2>
+    <div id="specimen"></div>
+    <div class="intro">
+      <p data-t="startText"></p>
+      <div class="row"><button type="button" id="example" class="act" data-t="example"></button><span class="dim" data-t="privacy"></span></div>
+    </div>
+  </section>
+  <div id="work" hidden>
+    <nav aria-labelledby="verdict">
+      <h2 id="verdict"></h2>
+      <ul id="projects"></ul>
+      <p id="none" class="dim" hidden></p>
+      <button type="button" id="save" data-t="save"></button>
+    </nav>
+    <section id="project" aria-labelledby="name">
+      <h2 id="name"></h2>
+      <p id="count" class="dim"></p>
+      <div id="cats" class="row"></div>
+      <div id="groups"></div>
+    </section>
+  </div>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script src="tool.js"></script>
+<script src="kit-text.js"></script>
+<script src="kit.js"></script>
+<script src="check.js"></script>
+<script src="example.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

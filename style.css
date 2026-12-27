@@ -1,0 +1,102 @@
+/* A parallel edition: Dutch on the left in orange, English on the right in blue, and an open place where a text is missing.
+   The texts being checked are set in a book face; everything the program says itself is in the system face. */
+:root { color-scheme:light dark;
+  --desk:light-dark(#edf0f8,#0f1629); --page:light-dark(#fff,#19223c); --ink:light-dark(#18213c,#e9edf9); --dim:light-dark(#515c7b,#a9b3d0); --rule:light-dark(#ccd4e6,#36436a);
+  --nl:light-dark(#b0420b,#ffa370); --en:light-dark(#2146a6,#a3bbff); --gap:light-dark(#fff3ea,#35241f); --act:light-dark(#2146a6,#a3bbff); --act-ink:light-dark(#fff,#111a33);
+  --book:"Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; min-height:100dvh; color:var(--ink); background:var(--desk); font:1rem/1.5 "Segoe UI",system-ui,sans-serif }
+[hidden] { display:none !important }
+h1, h2, h3, p { margin:0 }
+h1, h2, h3 { line-height:1.15; font-weight:650; overflow-wrap:anywhere }
+h1 { font-size:1.125rem }
+h2 { font-size:1.5rem }
+h3 { font-size:1.25rem }
+p { max-width:70ch }
+a { color:var(--en) }
+button, .file, select { font:inherit; min-height:44px; padding:.35rem .9rem; border:1px solid var(--rule); border-radius:22px; background:var(--page); color:var(--ink); cursor:pointer }
+button:hover, .file:hover, select:hover { border-color:var(--en) }
+button:disabled { color:var(--dim); background:none; cursor:not-allowed; border-color:var(--rule) }
+.act, .file { background:var(--act); border-color:var(--act); color:var(--act-ink); font-weight:600 }
+.act:hover, .file:hover { border-color:var(--ink) }
+:focus-visible, .file:focus-within { outline:3px solid var(--nl); outline-offset:2px }
+.file { position:relative; display:flex; align-items:center }
+.file input { position:absolute; opacity:0; width:1px; height:1px }
+.row { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center }
+#cats { gap:.5rem }
+.check { display:flex; gap:.5rem; align-items:center; min-height:44px; cursor:pointer }
+.check input { width:1.2rem; height:1.2rem; accent-color:var(--en) }
+.dim { color:var(--dim) }
+.warn { color:var(--nl); font-weight:650 }
+.hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+
+header { display:flex; flex-wrap:wrap; gap:.5rem .75rem; align-items:center; padding:.75rem clamp(1rem,3vw,2.5rem) }
+#status { flex:1 1 12rem; color:var(--dim); overflow-wrap:anywhere }
+.tools { display:flex; flex-wrap:wrap; gap:.5rem; position:relative }
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; padding:.6rem clamp(1rem,3vw,2.5rem); background:var(--gap); border-block:1px solid var(--nl) }
+#update p { flex:1 1 18rem }
+
+/* the two languages */
+.spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); font:1.0625rem/1.45 var(--book) }
+.spread > * { padding:.45rem 1.1rem; overflow-wrap:anywhere; white-space:pre-wrap; max-width:none }
+.spread > :first-child { border-right:2px solid var(--rule); padding-left:0; }
+.spread > :last-child { padding-right:0 }
+.names { font:600 1rem/1.4 "Segoe UI",system-ui,sans-serif }
+.names > :first-child { color:var(--nl) }
+.names > :last-child { color:var(--en) }
+.spread .gap { margin:.3rem 1.1rem; padding:.15rem .8rem; border:2px dashed var(--nl); border-radius:4px; background:var(--gap); color:var(--nl); font:inherit; justify-self:start; align-self:start }
+.spread .gap:first-child { margin-left:0; border-right:2px dashed var(--nl); padding-left:.8rem }
+.spread:has(.gap:first-child) > :last-child { border-left:2px solid var(--rule) }
+mark { background:none; color:inherit; border-bottom:3px solid var(--nl) }
+.spread > :last-child mark { border-color:var(--en) }
+
+/* start */
+#start { max-width:70rem; margin:0 auto; padding:clamp(1.5rem,6vh,4.5rem) clamp(1rem,3vw,2.5rem) 3rem; display:grid; gap:2rem }
+#start h2 { font:400 clamp(2.1rem,5vw,3.75rem)/1.08 var(--book); max-width:20ch; text-wrap:balance }
+#specimen { background:var(--page); padding:clamp(1rem,3vw,2.25rem) }
+#specimen .spread:not(.names) { font-size:clamp(1.0625rem,2.4vw,1.6rem) }
+#specimen .spread > * { padding-block:.6rem }
+#specimen .gap { margin-block:.5rem; padding-block:.1rem }
+.intro { display:grid; gap:1rem }
+
+/* results */
+#work { display:grid; gap:1.5rem; padding:.5rem clamp(1rem,3vw,2.5rem) 3rem }
+nav { display:grid; gap:1rem; align-content:start; justify-items:start; min-width:0 }
+#projects { list-style:none; margin:0; padding:0; width:100% }
+#projects button { width:100%; display:flex; justify-content:space-between; gap:1rem; text-align:left; background:none; border-color:transparent; border-radius:4px; padding-inline:.75rem; overflow-wrap:anywhere }
+#projects button:hover { border-color:var(--rule) }
+#projects [aria-current] { background:var(--page); font-weight:650 }
+#projects button :last-child { font-variant-numeric:tabular-nums }
+#none { font-size:.9375rem }
+#project { background:var(--page); padding:clamp(1rem,2.5vw,2.25rem); min-width:0; display:grid; gap:.75rem; align-content:start }
+#cats [aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--page) }
+#groups { display:grid; gap:2.5rem; margin-top:1rem }
+#groups section { display:grid; gap:.4rem; justify-items:start }
+#groups section > .spread, #groups ol { width:100% }
+#groups .names { position:sticky; top:0; background:var(--page); border-bottom:2px solid var(--rule) }
+#groups ol { list-style:none; margin:0; padding:0 }
+#groups li { padding:.85rem 0; border-bottom:1px solid var(--rule); display:grid; gap:.35rem }
+.about { display:flex; flex-wrap:wrap; gap:.1rem 1rem; justify-content:space-between; align-items:baseline }
+.say { overflow-wrap:anywhere; min-width:0 }
+.say b { font-weight:600 }
+.sure .say b::before { content:""; display:inline-block; width:.6rem; height:.6rem; margin-right:.5rem; border-radius:50%; background:var(--nl) }
+.say em { font-style:normal; color:var(--dim); white-space:nowrap }
+.say em::before { content:"(" } .say em::after { content:")" }
+code { font:.875rem Consolas,ui-monospace,Menlo,monospace; color:var(--dim); overflow-wrap:anywhere }
+
+#hint { position:fixed; inset:0; z-index:2; display:grid; place-items:center; background:rgba(24,33,60,.93); color:#fff; font:2rem var(--book); pointer-events:none }
+dialog { border:0; border-radius:4px; padding:1.75rem; max-width:min(46rem,92vw); color:var(--ink); background:var(--page) }
+dialog::backdrop { background:rgba(15,22,41,.7) }
+dialog h3 { font-size:1.125rem; margin:1.1rem 0 .3rem }
+dialog ul { margin:0; padding-left:1.2rem }
+dialog form { margin-top:1.25rem }
+
+@media (min-width:900px) {
+  #work { grid-template-columns:17rem minmax(0,1fr); align-items:start }
+  nav { position:sticky; top:1rem; max-height:calc(100dvh - 2rem); overflow:auto }
+}
+@media (max-width:899px) { #status { order:1; flex-basis:100% } #projects button { min-height:40px } }
+@media (max-width:480px) { .spread > * { padding-inline:.6rem } .spread .gap { margin-inline:.6rem 0; padding-inline:.5rem } }
+@media print { header, #update, nav, #cats, button { display:none !important } }
