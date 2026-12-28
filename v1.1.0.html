@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://raw.githubusercontent.com/svgbml/translation-checker/program/; form-action 'none'; base-uri 'none'">
+<title>Vertaalcontrole</title>
+<link rel="icon" href="data:,">
+<style>
+/* A parallel edition: Dutch on the left in orange, English on the right in blue, and an open place where a text is missing.
+   The texts being checked are set in a book face; everything the program says itself is in the system face. */
+:root { color-scheme:light dark;
+  --desk:light-dark(#edf0f8,#0f1629); --page:light-dark(#fff,#19223c); --ink:light-dark(#18213c,#e9edf9); --dim:light-dark(#515c7b,#a9b3d0); --rule:light-dark(#ccd4e6,#36436a);
+  --nl:light-dark(#b0420b,#ffa370); --en:light-dark(#2146a6,#a3bbff); --gap:light-dark(#fff3ea,#35241f); --act:light-dark(#2146a6,#a3bbff); --act-ink:light-dark(#fff,#111a33);
+  --book:"Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; min-height:100dvh; color:var(--ink); background:var(--desk); font:1rem/1.5 "Segoe UI",system-ui,sans-serif }
+[hidden] { display:none !important }
+h1, h2, h3, p { margin:0 }
+h1, h2, h3 { line-height:1.15; font-weight:650; overflow-wrap:anywhere }
+h1 { font-size:1.125rem }
+h2 { font-size:1.5rem }
+h3 { font-size:1.25rem }
+p { max-width:70ch }
+a { color:var(--en) }
+button, .file, select { font:inherit; min-height:44px; padding:.35rem .9rem; border:1px solid var(--rule); border-radius:22px; background:var(--page); color:var(--ink); cursor:pointer }
+button:hover, .file:hover, select:hover { border-color:var(--en) }
+button:disabled { color:var(--dim); background:none; cursor:not-allowed; border-color:var(--rule) }
+.act, .file { background:var(--act); border-color:var(--act); color:var(--act-ink); font-weight:600 }
+.act:hover, .file:hover { border-color:var(--ink) }
+:focus-visible, .file:focus-within { outline:3px solid var(--nl); outline-offset:2px }
+.file { position:relative; display:flex; align-items:center }
+.file input { position:absolute; opacity:0; width:1px; height:1px }
+.row { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center }
+#cats { gap:.5rem }
+.check { display:flex; gap:.5rem; align-items:center; min-height:44px; cursor:pointer }
+.check input { width:1.2rem; height:1.2rem; accent-color:var(--en) }
+.dim { color:var(--dim) }
+.warn { color:var(--nl); font-weight:650 }
+.hide { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+
+header { display:flex; flex-wrap:wrap; gap:.5rem .75rem; align-items:center; padding:.75rem clamp(1rem,3vw,2.5rem) }
+#status { flex:1 1 12rem; color:var(--dim); overflow-wrap:anywhere }
+.tools { display:flex; flex-wrap:wrap; gap:.5rem; position:relative }
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; padding:.6rem clamp(1rem,3vw,2.5rem); background:var(--gap); border-block:1px solid var(--nl) }
+#update p { flex:1 1 18rem }
+
+/* the two languages */
+.spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); font:1.0625rem/1.45 var(--book) }
+.spread > * { padding:.45rem 1.1rem; overflow-wrap:anywhere; white-space:pre-wrap; max-width:none }
+.spread > :first-child { border-right:2px solid var(--rule); padding-left:0; }
+.spread > :last-child { padding-right:0 }
+.names { font:600 1rem/1.4 "Segoe UI",system-ui,sans-serif }
+.names > :first-child { color:var(--nl) }
+.names > :last-child { color:var(--en) }
+.spread .gap { margin:.3rem 1.1rem; padding:.15rem .8rem; border:2px dashed var(--nl); border-radius:4px; background:var(--gap); color:var(--nl); font:inherit; justify-self:start; align-self:start }
+.spread .gap:first-child { margin-left:0; border-right:2px dashed var(--nl); padding-left:.8rem }
+.spread:has(.gap:first-child) > :last-child { border-left:2px solid var(--rule) }
+mark { background:none; color:inherit; border-bottom:3px solid var(--nl) }
+.spread > :last-child mark { border-color:var(--en) }
+
+/* start */
+#start { max-width:70rem; margin:0 auto; padding:clamp(1.5rem,6vh,4.5rem) clamp(1rem,3vw,2.5rem) 3rem; display:grid; gap:2rem }
+#start h2 { font:400 clamp(2.1rem,5vw,3.75rem)/1.08 var(--book); max-width:20ch; text-wrap:balance }
+#specimen { background:var(--page); padding:clamp(1rem,3vw,2.25rem) }
+#specimen .spread:not(.names) { font-size:clamp(1.0625rem,2.4vw,1.6rem) }
+#specimen .spread > * { padding-block:.6rem }
+#specimen .gap { margin-block:.5rem; padding-block:.1rem }
+.intro { display:grid; gap:1rem }
+
+/* results */
+#work { display:grid; gap:1.5rem; padding:.5rem clamp(1rem,3vw,2.5rem) 3rem }
+nav { display:grid; gap:1rem; align-content:start; justify-items:start; min-width:0 }
+#projects { list-style:none; margin:0; padding:0; width:100% }
+#projects button { width:100%; display:flex; justify-content:space-between; gap:1rem; text-align:left; background:none; border-color:transparent; border-radius:4px; padding-inline:.75rem; overflow-wrap:anywhere }
+#projects button:hover { border-color:var(--rule) }
+#projects [aria-current] { background:var(--page); font-weight:650 }
+#projects button :last-child { font-variant-numeric:tabular-nums }
+#none { font-size:.9375rem }
+#project { background:var(--page); padding:clamp(1rem,2.5vw,2.25rem); min-width:0; display:grid; gap:.75rem; align-content:start }
+#cats [aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--page) }
+#groups { display:grid; gap:2.5rem; margin-top:1rem }
+#groups section { display:grid; gap:.4rem; justify-items:start }
+#groups section > .spread, #groups ol { width:100% }
+#groups .names { position:sticky; top:0; background:var(--page); border-bottom:2px solid var(--rule) }
+#groups ol { list-style:none; margin:0; padding:0 }
+#groups li { padding:.85rem 0; border-bottom:1px solid var(--rule); display:grid; gap:.35rem }
+.about { display:flex; flex-wrap:wrap; gap:.1rem 1rem; justify-content:space-between; align-items:baseline }
+.say { overflow-wrap:anywhere; min-width:0 }
+.say b { font-weight:600 }
+.sure .say b::before { content:""; display:inline-block; width:.6rem; height:.6rem; margin-right:.5rem; border-radius:50%; background:var(--nl) }
+.say em { font-style:normal; color:var(--dim); white-space:nowrap }
+.say em::before { content:"(" } .say em::after { content:")" }
+code { font:.875rem Consolas,ui-monospace,Menlo,monospace; color:var(--dim); overflow-wrap:anywhere }
+
+#hint { position:fixed; inset:0; z-index:2; display:grid; place-items:center; background:rgba(24,33,60,.93); color:#fff; font:2rem var(--book); pointer-events:none }
+dialog { border:0; border-radius:4px; padding:1.75rem; max-width:min(46rem,92vw); color:var(--ink); background:var(--page) }
+dialog::backdrop { background:rgba(15,22,41,.7) }
+dialog h3 { font-size:1.125rem; margin:1.1rem 0 .3rem }
+dialog ul { margin:0; padding-left:1.2rem }
+dialog form { margin-top:1.25rem }
+
+@media (min-width:900px) {
+  #work { grid-template-columns:17rem minmax(0,1fr); align-items:start }
+  nav { position:sticky; top:1rem; max-height:calc(100dvh - 2rem); overflow:auto }
+}
+@media (max-width:899px) { #status { order:1; flex-basis:100% } #projects button { min-height:40px } }
+@media (max-width:480px) { .spread > * { padding-inline:.6rem } .spread .gap { margin-inline:.6rem 0; padding-inline:.5rem } }
+@media print { header, #update, nav, #cats, button { display:none !important } }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <label class="file"><span data-t="choose"></span><input type="file" id="files" webkitdirectory></label>
+  <button type="button" id="again" data-t="again" hidden></button>
+  <p id="status" role="status"></p>
+  <div class="tools">
+    <label class="pick"><span class="hide" data-t="theme"></span><select id="theme"></select></label>
+    <button type="button" id="lang"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="clear" data-t="clear"></button>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<main>
+  <section id="start">
+    <h2 data-t="startTitle"></h2>
+    <div id="specimen"></div>
+    <div class="intro">
+      <p data-t="startText"></p>
+      <div class="row"><button type="button" id="example" class="act" data-t="example"></button><span class="dim" data-t="privacy"></span></div>
+    </div>
+  </section>
+  <div id="work" hidden>
+    <nav aria-labelledby="verdict">
+      <h2 id="verdict"></h2>
+      <ul id="projects"></ul>
+      <p id="none" class="dim" hidden></p>
+      <button type="button" id="save" data-t="save"></button>
+    </nav>
+    <section id="project" aria-labelledby="name">
+      <h2 id="name"></h2>
+      <p id="count" class="dim"></p>
+      <div id="cats" class="row"></div>
+      <div id="groups"></div>
+    </section>
+  </div>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script>
+'use strict';
+// Everything that differs per tool and is needed in more than one place.
+const TOOL = {
+  id: 'translation-checker',          // name of the repository; also the prefix for everything stored in the browser
+  version: '1.1.0',      // the release gets the same number, with a v in front
+  file: 'Translation-Checker.html',      // the finished program in dist/
+  connect: [],  // addresses the tool gets data from; if empty, the browser blocks all internet once a file is open
+};
+if (typeof module !== 'undefined') module.exports = TOOL;
+</script>
+<script>
+'use strict';
+// Texts of the shared parts. The texts of the tool itself are in text.js; a text there with the same name wins.
+globalThis.KIT_TEXT = {
+  nl: {
+    other: 'English', help: 'Uitleg', close: 'Sluiten', clear: 'Leegmaken', release: 'Laat los om te openen', limitsTitle: 'Waar je op moet letten',
+    theme: 'Weergave', theme_system: 'Zoals het apparaat', theme_light: 'Licht', theme_dark: 'Donker',
+    networkTitle: 'Internet', networkSealed: 'Je bestanden blijven op je eigen computer. Zodra je een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt.',
+    networkOther: 'Het programma haalt gegevens op bij: {hosts}.', networkUpdates: 'Het gedownloade programma kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is.', versionNow: 'Dit is versie {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Feedback geven op GitHub', feedbackText: 'Opent een bericht op GitHub met alleen de naam en versie van dit programma, je browser en de taal al ingevuld. Je leest het na en verstuurt het zelf. Daarvoor heb je een GitHub-account nodig, en iedereen kan het bericht lezen.',
+    feedbackWhat: '**Wat gaat er mis, of wat mis je?**', feedbackBefore: '**Wat deed je vlak daarvoor?**', feedbackPublic: '_Iedereen kan dit lezen. Zet er geen zaakgegevens, namen of eigen bestanden in._',
+    feedbackLang: 'Nederlands', feedbackFile: 'geopend als bestand', feedbackWeb: 'geopend op een website',
+    progressOpen: 'Naar mijn voortgang', progressText: 'zet deze totalen op één pagina met die van de andere oefentools. Ze blijven in je browser.',
+    updateNew: 'Versie {v} staat klaar; je gebruikt {now}. Klik op Bijwerken en kies dit programmabestand om het te vervangen.',
+    updateInstall: 'Bijwerken', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Zoek nu', updateAuto: 'Elke dag automatisch naar updates zoeken', updatePage: 'Alle versies op GitHub',
+    updateBusy: 'Bezig met zoeken.', updateNone: 'Je hebt de nieuwste versie.', updateFail: 'Zoeken lukte niet. Controleer je internetverbinding of probeer het later opnieuw.',
+    updateSealed: 'Er is een bestand open, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    updateSaved: 'Versie {v} staat bij je downloads. Open dat bestand; het oude kun je weggooien.', updateWriteFail: 'Vervangen lukte niet. Download versie {v} via Uitleg, Alle versies op GitHub.',
+    updateDone: 'Bijgewerkt naar versie {v}.', updateElsewhere: 'Versie {v} is opgeslagen, maar dit is nog het oude bestand. Open het nieuwe.',
+  },
+  en: {
+    other: 'Nederlands', help: 'Help', close: 'Close', clear: 'Clear', release: 'Release to open', limitsTitle: 'Keep in mind',
+    theme: 'Appearance', theme_system: 'Same as device', theme_light: 'Light', theme_dark: 'Dark',
+    networkTitle: 'Internet', networkSealed: 'Your files stay on your own computer. As soon as you open a file, the browser blocks every connection, until you click Clear.',
+    networkOther: 'The program gets data from: {hosts}.', networkUpdates: 'The downloaded program asks GitHub at most once a day whether there is a new version.', versionNow: 'This is version {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Give feedback on GitHub', feedbackText: 'Opens a message on GitHub with only the name and version of this program, your browser and the language filled in. You read it and send it yourself. You need a GitHub account for that, and everyone can read the message.',
+    feedbackWhat: '**What goes wrong, or what is missing?**', feedbackBefore: '**What did you do just before that?**', feedbackPublic: '_Everyone can read this. Do not include case data, names or your own files._',
+    feedbackLang: 'English', feedbackFile: 'opened as a file', feedbackWeb: 'opened on a website',
+    progressOpen: 'To my progress', progressText: 'puts these totals on one page with those of the other practice tools. They stay in your browser.',
+    updateNew: 'Version {v} is ready; you are using {now}. Click Update and choose this program file to replace it.',
+    updateInstall: 'Update', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Check now', updateAuto: 'Check for updates automatically every day', updatePage: 'All versions on GitHub',
+    updateBusy: 'Checking.', updateNone: 'You have the latest version.', updateFail: 'Checking failed. Check your internet connection or try again later.',
+    updateSealed: 'A file is open, so internet is blocked. Click Clear first.',
+    updateSaved: 'Version {v} is in your downloads. Open that file; you can delete the old one.', updateWriteFail: 'Replacing failed. Download version {v} through Help, All versions on GitHub.',
+    updateDone: 'Updated to version {v}.', updateElsewhere: 'Version {v} is saved, but this is still the old file. Open the new one.',
+  },
+};
+</script>
+<script>
+'use strict';
+// Shared by all tools made from the starter kit: files, tables, language, theme, storage and updates.
+// Keep changes for one tool in app.js, so that this file stays the same everywhere.
+
+// ---------- without a screen (also used by test.js) ----------
+const Kit = {
+  // Reads comma, semicolon or tab separated text, with quotes, into rows of cells.
+  parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, '');
+    const sep = [';', '\t', ','].map((s) => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); if (row.length > 1 || row[0].trim()) rows.push(row); row = []; cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += c;
+    }
+    if (cell || row.length) endRow();
+    return rows;
+  },
+  // Dutch Excel expects a semicolon and a decimal comma. Text that Excel would run as a formula gets an apostrophe.
+  toCsv(rows, lang) {
+    const nl = lang === 'nl', sep = nl ? ';' : ',';
+    const cell = (v) => {
+      if (typeof v === 'number') return nl ? String(v).replace('.', ',') : String(v);
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s) && Kit.number(s) === null) s = `'${s}`;
+      return /[";,\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  },
+  // '1.234,5', '1,234.5', '12,4' and '1e-3' become numbers; anything else becomes null.
+  // One separator is read as the decimal sign, so '1.234' is 1.234.
+  number(s) {
+    s = String(s).trim().replace(/[\s\u00a0\u202f]/g, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replaceAll('.', '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replaceAll(',', '');
+    else s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+  },
+  isNewer(a, b) { // is version a newer than version b?
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i >= 0 && x[i] > y[i];
+  },
+};
+globalThis.Kit = Kit;
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  // ---------- storage ----------
+  // All tools on svgbml.github.io share one storage, so every key starts with the name of the tool.
+  const recall = (key, fallback = null) => { try { return JSON.parse(localStorage.getItem(`${TOOL.id}:${key}`)) ?? fallback; } catch { return fallback; } };
+  const remember = (key, value) => { try { localStorage.setItem(`${TOOL.id}:${key}`, JSON.stringify(value)); return true; } catch { return false; } };
+
+  // ---------- language and theme ----------
+  let lang = recall('lang') || (navigator.language.startsWith('nl') ? 'nl' : 'en');
+  const all = (key) => TEXT[lang][key] ?? KIT_TEXT[lang][key];
+  const t = (key, vars = {}) => all(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const num = (n, digits = 2) => (n === null ? '' : n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { maximumFractionDigits: digits }));
+  const themes = ['system', 'light', 'dark'];
+  let theme = recall('theme', 'system');
+  function setTheme() {
+    if (theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    $('theme').value = theme;
+  }
+  function renderText() {
+    document.documentElement.lang = lang;
+    document.title = t('app');
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('lang').textContent = t('other');
+    $('lang').lang = lang === 'nl' ? 'en' : 'nl';
+    $('limits').replaceChildren(...all('limits').map((x) => el('li', {}, x)));
+    $('network').textContent = [TOOL.connect.length ? t('networkOther', { hosts: TOOL.connect.map((u) => new URL(u).host).join(', ') }) : t('networkSealed'), t('networkUpdates'), t('versionNow', { v: TOOL.version })].join(' ');
+    $('theme').replaceChildren(...themes.map((x) => el('option', { value: x }, t('theme_' + x))));
+    setTheme();
+    renderFeedback();
+    renderUpdate();
+    render(); // in app.js
+  }
+
+  // ---------- files ----------
+  function download(name, content, type = 'text/csv') {
+    const a = el('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // UTF-8, or the older Windows encoding that Excel and many instruments still write.
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // Calls open(files) for the file button and for files dropped anywhere in the window.
+  function onFiles(open) {
+    let depth = 0;
+    const hint = (on) => { $('hint').hidden = !on; };
+    const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+    $('files').onchange = async (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) { seal(); await open(list); } };
+    addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+    addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+    addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; hint(false); const list = [...e.dataTransfer.files]; if (list.length) { seal(); await open(list); } });
+  }
+
+  // ---------- feedback ----------
+  // Fills in a new issue on GitHub. The person sees it there and sends it. Nothing from the person's files, answers or
+  // screen may go in here: only the name and version of the tool, the browser and the language.
+  function browserName(ua = navigator.userAgent) {
+    const [, name, v] = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
+      .map(([n, re]) => [re.test(ua), n, ua.match(re)?.[1]]).find(([ok]) => ok) ?? [];
+    const on = [['Android', /Android/], ['iPhone/iPad', /iPhone|iPad/], ['Windows', /Windows/], ['macOS', /Macintosh/], ['Linux', /Linux|CrOS/]].find(([, re]) => re.test(ua))?.[0];
+    return [name ? `${name} ${v}` : '?', on].filter(Boolean).join(', ');
+  }
+  function feedbackUrl() {
+    const facts = [`${TOOL.id} ${TOOL.version}`, browserName(), t('feedbackLang'), t(location.protocol === 'file:' ? 'feedbackFile' : 'feedbackWeb')];
+    const body = `${t('feedbackWhat')}\n\n\n\n${t('feedbackBefore')}\n\n\n\n${t('feedbackPublic')}\n\n---\n${facts.join('\n')}\n`;
+    return `https://github.com/svgbml/${TOOL.id}/issues/new?body=${encodeURIComponent(body)}`;
+  }
+  const feedbackBox = el('div', { id: 'feedback' }); // the kit makes this itself, so index.html needs nothing for it
+  function renderFeedback() {
+    feedbackBox.replaceChildren(el('h3', {}, t('feedbackTitle')), el('p', {}, t('feedbackText')),
+      el('p', {}, el('a', { href: feedbackUrl(), target: '_blank', rel: 'noreferrer' }, t('feedbackOpen'))));
+    if (!feedbackBox.isConnected) $('updates').before(feedbackBox);
+  }
+
+  // ---------- progress of practice tools ----------
+  // Puts a link after an element that opens the page with the results of all practice tools.
+  // parts: [[name nl, name en, right, total], ...] in whole numbers, counted since the results were last cleared.
+  // points: the numbers are points instead of questions. Call it each time the results are drawn; without results it hides.
+  // Leave out a total whose parts are in the list too, or answers count twice. The part after # is not sent to a server.
+  const bothNames = (key) => [TEXT.nl[key], TEXT.en[key]];
+  const progressBox = el('p', { id: 'progressLink' });
+  function showProgress(after, parts, points = false) {
+    const p = parts.filter((x) => x[3] > 0);
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v: 1, t: TOOL.id, k: points ? 'p' : 'n', p }))));
+    const href = `https://svgbml.github.io/#voortgang=${code.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    progressBox.replaceChildren(el('a', { href, target: '_blank', rel: 'noreferrer' }, t('progressOpen')), ` ${t('progressText')}`);
+    progressBox.hidden = !p.length;
+    if (!progressBox.isConnected) after.after(progressBox);
+  }
+
+  // ---------- updates ----------
+  // The release workflow puts the newest program and latest.json on the branch "program".
+  // Only for the downloaded file: a page on the web is always the newest version.
+  const canUpdate = location.protocol === 'file:';
+  const source = `https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`;
+  const releases = `https://github.com/svgbml/${TOOL.id}/releases/latest`;
+  let updateState = null, newest = null, later = false, sealed = false; // newest: { version, bytes }, downloaded and checked
+  const get = async (name) => {
+    const r = await fetch(source + name, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  };
+  function renderUpdate() {
+    const vars = { v: newest?.version, now: TOOL.version };
+    $('update').hidden = !newest || later;
+    $('updateText').textContent = newest ? t(updateState === 'updateSaved' || updateState === 'updateWriteFail' ? updateState : 'updateNew', vars) : '';
+    $('updates').hidden = !canUpdate;
+    $('updateAuto').checked = recall('auto', true);
+    $('updateCheck').disabled = sealed || updateState === 'updateBusy';
+    $('updatePage').href = releases;
+    $('updateState').textContent = sealed && !newest ? t('updateSealed') : updateState ? t(updateState, vars) : '';
+  }
+  async function checkUpdate() {
+    updateState = 'updateBusy';
+    renderUpdate();
+    try {
+      const { version, sha256 } = await (await get('latest.json')).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
+      remember('newest', version);
+      if (Kit.isNewer(version, TOOL.version)) {
+        const bytes = await (await get(`v${version}.html`)).arrayBuffer();
+        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== sha256) throw new Error('incomplete download');
+        newest = { version, bytes };
+        later = false;
+        updateState = 'updateNew';
+      } else updateState = 'updateNone';
+    } catch { updateState = 'updateFail'; } // offline, no release yet, or an incomplete download
+    remember('checked', Date.now());
+    renderUpdate();
+  }
+  // Chrome and Edge can replace the program itself; other browsers save the new file as a download.
+  async function installUpdate() {
+    const { version, bytes } = newest;
+    if (!globalThis.showSaveFilePicker) {
+      download(TOOL.file, bytes, 'text/html');
+      updateState = 'updateSaved';
+      return renderUpdate();
+    }
+    try {
+      const own = decodeURIComponent(location.pathname.split('/').pop()) || TOOL.file;
+      const handle = await showSaveFilePicker({ id: 'program', startIn: 'downloads', suggestedName: own, types: [{ accept: { 'text/html': ['.html'] } }] });
+      const out = await handle.createWritable();
+      await out.write(bytes);
+      await out.close();
+      remember('installed', version);
+      location.reload(); // the same file, now with the new version in it
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the person closed the window
+      updateState = 'updateWriteFail';
+      renderUpdate();
+    }
+  }
+  // After this the browser refuses every connection until the page is loaded again.
+  // onFiles calls it; call it yourself when private data comes in another way, such as typing or pasting.
+  function seal() {
+    if (sealed || TOOL.connect.length) return;
+    sealed = true;
+    document.head.append(el('meta', { httpEquiv: 'Content-Security-Policy', content: "connect-src 'none'" }));
+    renderUpdate();
+  }
+
+  // ---------- start ----------
+  // app.js calls this once, after it has defined render().
+  function start() {
+    $('lang').onclick = () => { lang = lang === 'nl' ? 'en' : 'nl'; remember('lang', lang); renderText(); };
+    $('theme').onchange = () => { theme = $('theme').value; remember('theme', theme); setTheme(); };
+    $('help').onclick = () => $('about').showModal();
+    $('clear').onclick = () => location.reload(); // empties everything and allows the update check again
+    $('updateCheck').onclick = checkUpdate;
+    $('updateInstall').onclick = installUpdate;
+    $('updateLater').onclick = () => { later = true; renderUpdate(); };
+    $('updateAuto').onchange = () => remember('auto', $('updateAuto').checked);
+    renderText();
+    const installed = recall('installed'); // set just before the restart after an update
+    if (installed) {
+      remember('installed', null);
+      $('status').textContent = installed === TOOL.version ? t('updateDone', { v: installed }) : t('updateElsewhere', { v: installed });
+      if (installed !== TOOL.version) return;
+    }
+    const known = recall('newest') || TOOL.version;
+    if (canUpdate && recall('auto', true) && (Date.now() - recall('checked', 0) > 864e5 || Kit.isNewer(known, TOOL.version))) checkUpdate();
+  }
+  Object.assign(globalThis, { $, el, recall, remember, t, num, download, readText, onFiles, seal, start, showProgress, bothNames });
+  Object.defineProperty(globalThis, 'lang', { get: () => lang });
+}
+</script>
+<script>
+'use strict';
+// Finds missing, unused, different and untranslated Dutch and English texts in the source of a project.
+// Reads the code as text and never runs it. Works in the browser and in Node, without dependencies.
+const Check = (() => {
+  // ---------- reading JavaScript ----------
+  const isId = (c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_' || c === '$' || c > '\x7f';
+  const BEFORE_REGEX = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'await', 'yield']);
+  const ESC = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0', '\n': '' };
+
+  // Tokens: id, num, str, tpl (parts + subs), re, p (one character of punctuation, or =>). i and e are offsets.
+  function lex(src, from = 0, inTemplate = false) {
+    const out = [];
+    let i = from, depth = 0;
+    const escape = () => { // src[i] is the backslash
+      const c = src[i + 1];
+      let m = null;
+      if (c === 'x') m = /^[0-9a-f]{2}/i.exec(src.slice(i + 2, i + 4));
+      if (c === 'u') m = /^(?:[0-9a-f]{4}|\{[0-9a-f]+\})/i.exec(src.slice(i + 2, i + 12));
+      if (m) { i += 2 + m[0].length; const n = parseInt(m[0].replace(/[{}]/g, ''), 16); return n <= 0x10ffff ? String.fromCodePoint(n) : ''; }
+      i += 2;
+      return ESC[c] ?? c ?? '';
+    };
+    while (i < src.length) {
+      const c = src[i], s = i;
+      if (c === ' ' || c === '\n' || c === '\t' || c === '\r' || c === '\ufeff' || c === '\u00a0') { i++; continue; }
+      if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; continue; }
+      if (c === '"' || c === "'") {
+        let v = ''; i++;
+        while (i < src.length && src[i] !== c && src[i] !== '\n') { if (src[i] === '\\') v += escape(); else v += src[i++]; }
+        if (src[i] === c) i++;
+        out.push({ t: 'str', v, i: s, e: i });
+        continue;
+      }
+      if (c === '`') {
+        const parts = [], subs = [];
+        let v = ''; i++;
+        while (i < src.length && src[i] !== '`') {
+          if (src[i] === '\\') v += escape();
+          else if (src[i] === '$' && src[i + 1] === '{') { parts.push(v); v = ''; const r = lex(src, i + 2, true); subs.push(r.out); i = r.end + 1; }
+          else v += src[i++];
+        }
+        i++; parts.push(v);
+        out.push(subs.length ? { t: 'tpl', parts, subs, i: s, e: i } : { t: 'str', v, i: s, e: i });
+        continue;
+      }
+      if (isId(c)) { while (i < src.length && isId(src[i])) i++; const v = src.slice(s, i); out.push({ t: c >= '0' && c <= '9' ? 'num' : 'id', v, i: s, e: i }); continue; }
+      if (c === '/') {
+        const p = out[out.length - 1];
+        const regex = !p || (p.t === 'p' ? !')]}'.includes(p.v) : p.t === 'id' && BEFORE_REGEX.has(p.v));
+        const m = regex && /^\/((?:[^\\/[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)\/([a-z]*)/.exec(src.slice(i, i + 3000));
+        if (m) { i += m[0].length; out.push({ t: 're', v: m[1], flags: m[2], i: s, e: i }); continue; }
+      }
+      if (inTemplate) { if (c === '{') depth++; if (c === '}' && depth-- === 0) return { out, end: i }; }
+      if (c === '=' && src[i + 1] === '>') { i += 2; out.push({ t: 'p', v: '=>', i: s, e: i }); continue; }
+      i++;
+      out.push({ t: 'p', v: c, i: s, e: i });
+    }
+    return inTemplate ? { out, end: i } : out;
+  }
+
+  const is = (t, v) => t !== undefined && t.t === 'p' && t.v === v;
+  // For every token: the index of its closing bracket (openers only) and of the bracket it sits in.
+  function brackets(toks) {
+    const close = new Map(), parent = new Int32Array(toks.length), stack = [];
+    toks.forEach((t, k) => {
+      if (t.t === 'p' && ')]}'.includes(t.v) && stack.length) close.set(stack.pop(), k);
+      parent[k] = stack.length ? stack[stack.length - 1] : -1;
+      if (t.t === 'p' && '([{'.includes(t.v)) stack.push(k);
+    });
+    return { close, parent };
+  }
+
+  // ---------- reading objects with texts ----------
+  // Nodes: str {v}, tpl {parts}, arr {items}, obj {props, spread, twice}, fn {params, texts}, other.
+  function value(toks, close, a, b) { // tokens a up to b, without b
+    const f = toks[a], at = { i: f ? f.i : 0, e: b > a ? toks[b - 1].e : 0 };
+    if (!f) return { kind: 'other', ...at };
+    let end = b;
+    for (let k = a; k < b; k++) if (toks[k].t === 'id' && (toks[k].v === 'as' || toks[k].v === 'satisfies') && k > a) { end = k; break; } else if (close.has(k)) k = close.get(k);
+    if (end - a === 1 && f.t === 'str') return { kind: 'str', v: f.v, ...at };
+    if (end - a === 1 && f.t === 'tpl') return { kind: 'tpl', parts: f.parts, ...at };
+    if (is(f, '{') && close.get(a) === end - 1) return object(toks, close, a) || { kind: 'other', ...at };
+    if (is(f, '[') && close.get(a) === end - 1) return { kind: 'arr', items: split(toks, close, a + 1, end - 1).map(([x, y]) => value(toks, close, x, y)), ...at };
+    if (toks.slice(a, end).every((t, k) => (k % 2 ? is(t, '+') : t.t === 'str'))) return { kind: 'str', v: toks.slice(a, end).filter((t) => t.t === 'str').map((t) => t.v).join(''), ...at };
+    for (let k = a; k < end; k++) {
+      if (is(toks[k], '=>')) {
+        const one = toks[k - 1].t === 'id';
+        const open = one ? -1 : [...Array(k - a).keys()].map((x) => x + a).find((x) => close.get(x) === k - 1);
+        return { kind: 'fn', params: one ? 1 : split(toks, close, open + 1, k - 1).length, texts: strings(toks.slice(k, end)), ...at };
+      }
+      if (close.has(k)) k = close.get(k);
+    }
+    return { kind: 'other', ...at };
+  }
+  function split(toks, close, a, b) {
+    const out = [];
+    let s = a;
+    for (let k = a; k < b; k++) { if (is(toks[k], ',')) { out.push([s, k]); s = k + 1; } else if (close.has(k)) k = close.get(k); }
+    if (s < b) out.push([s, b]);
+    return out;
+  }
+  const strings = (toks) => toks.flatMap((t) => (t.t === 'str' ? [t.v] : t.t === 'tpl' ? [t.parts.join(' … '), ...t.subs.flatMap(strings)] : []));
+  function object(toks, close, open) {
+    const end = close.get(open);
+    if (end === undefined) return null;
+    const props = new Map(), twice = [];
+    let spread = false;
+    for (const [a, b] of split(toks, close, open + 1, end)) {
+      const k = toks[a];
+      if (is(k, '.') || is(k, '[')) { spread = true; continue; }
+      if (k.t !== 'id' && k.t !== 'str' && k.t !== 'num') return null;
+      let node;
+      if (b - a === 1) node = { kind: 'other', i: k.i, e: k.e };
+      else if (is(toks[a + 1], ':')) node = value(toks, close, a + 2, b);
+      else if (is(toks[a + 1], '(') || k.v === 'async' || k.v === 'get') node = { kind: 'fn', params: is(toks[a + 1], '(') ? split(toks, close, a + 2, close.get(a + 1)).length : null, texts: strings(toks.slice(a + 1, b)), i: k.i, e: toks[b - 1].e };
+      else return null;
+      node.at = k.i;
+      if (props.has(k.v)) twice.push([k.v, k.i]);
+      props.set(k.v, node);
+    }
+    return { kind: 'obj', props, spread, twice, i: toks[open].i, e: toks[end].e };
+  }
+  const leaves = (n, path = []) => (n.kind === 'obj' ? [...n.props].flatMap(([k, v]) => leaves(v, [...path, k])) : [{ path, node: n }]);
+  const functionsIn = (n) => (n.kind === 'fn' || n.kind === 'other' ? [[n.i, n.e]] : n.kind === 'obj' ? [...n.props.values()].flatMap(functionsIn) : n.kind === 'arr' ? n.items.flatMap(functionsIn) : []);
+
+  // ---------- reading HTML and Vue ----------
+  const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+  const decode = (s) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (m, d, h, n) => { const c = d ? +d : h ? parseInt(h, 16) : 0; return c && c <= 0x10ffff ? String.fromCodePoint(c) : ENT[n] ?? m; });
+  const squeeze = (s) => s.replace(/\s+/g, ' ').trim();
+  const TAG = /<(\/?)([a-z][\w-]*)((?:\s+[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?)*)\s*\/?>/gi;
+  const ATTR = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  const TEXT_ATTR = new Set(['title', 'placeholder', 'aria-label', 'alt']);
+  // Returns the attributes and the plain texts between tags; a text knows the tag it follows.
+  function markup(src, base = 0) {
+    const attrs = [], texts = [];
+    let last = 0, tag = null;
+    const text = (to) => { const raw = src.slice(last, to), v = squeeze(decode(raw)); if (v) texts.push({ v, i: base + last + raw.search(/\S/), tag, closed: src.startsWith('</', to) }); };
+    for (const m of src.matchAll(TAG)) {
+      if (m.index < last) continue;
+      text(m.index);
+      tag = m[1] ? null : { name: m[2].toLowerCase(), attrs: m[3] };
+      const start = m.index + m[1].length + m[2].length + 1;
+      for (const a of m[3].matchAll(ATTR)) attrs.push({ name: a[1], v: a[2] ?? a[3], i: base + start + a.index + a[0].indexOf(a[2] ?? a[3], a[1].length), tag });
+      last = m.index + m[0].length;
+    }
+    if (tag || last) text(src.length);
+    return { attrs, texts };
+  }
+  const blank = (s) => s.replace(/[^\n]/g, ' ');
+
+  // ---------- words ----------
+  const DUTCH = new Set('aan al alle als bij bijvoorbeeld dat deze dit een eerst eigen elke en er geen gebruik gebruikt geeft hebben heeft het hier hoe ik je jouw kan kies klik kunnen maar meer met moet naar niet nog nu om ook of onder ongeldig ontbreekt onbekend onbekende op opslaan openen over per sluiten staat te tot tussen uit van vanaf verwijderen voor vul waar waarde wat wel weer welke wordt worden zelf zijn zonder zoeken'.split(' '));
+  const ENGLISH = new Set('about and any are because been but by can cannot choose could delete does every file files for from has have how if into is it its least missing must no not nothing of only or other should than that the their them then there these they this those to unknown when where which while will with without you your'.split(' '));
+  const BOTH = new Set('al en of over is die had last per in water we nu op om er te met'.split(' ')); // also a word, name or unit in the other language
+  const words = (s) => s.replace(/<[^>]*>|\{[^}]*\}|https?:\S+/g, ' ').toLowerCase().match(/[a-zà-ÿ]{2,}/g) || [];
+  const score = (s, set) => words(s).filter((w) => set.has(w) && !BOTH.has(w)).length;
+  const dutch = (s) => words(s).length > 1 && score(s, DUTCH) > 0 && score(s, DUTCH) > score(s, ENGLISH);
+  const english = (s) => score(s, ENGLISH) > 1 && score(s, ENGLISH) > score(s, DUTCH);
+  const holes = (s) => [...new Set(s.match(/\{[\w#*]*\}|%[sd]\b/g) || [])].sort().join(' ');
+
+  // ---------- one project ----------
+  const TEST = /(^|\/)(tests?|__tests__|e2e|fixtures)\/|(^|\/)test[\w-]*\.\w+$|[._-](test|spec)\.\w+$/i;
+  const SKIP = /\.(min|bundle)\.js$|\.d\.ts$|(^|\/)(package(-lock)?|tsconfig[\w.]*)\.json$/i;
+  const CODE = /\.(js|mjs|cjs|jsx|ts|tsx|mts|vue|html?|svelte)$/i;
+  const LANG = /(^|[/._-])(nl|en)(?:[-_][a-z]{2})?(?=[/.])/i;
+  const CALLS = new Set(['t', '$t', 'tc', '$tc', 'tm', '$tm', 'te', 'tr', 'trPlain', 'tHtml', 'translate']);
+  const DATA = /^data-(ta?|t-[\w-]+|i18n[\w-]*)$/;
+  const OWN = /\sdata-(t|i18n)/;
+  const EXAMPLE = /(^|\/)(examples?|demo|voorbeeld)[^/]*(\/|\.\w+$)/i;
+  const wanted = (path) => !SKIP.test(path) && (CODE.test(path) || (/\.json$/i.test(path) && LANG.test(path)));
+
+  function project(files) {
+    const found = [], read = files.filter((f) => wanted(f.path) && (/\.json$/i.test(f.path) || !/[^\n]{10000}/.test(f.text))).sort((a, b) => (a.path < b.path ? -1 : 1)).map(open);
+    // pair: the Dutch and the English text, null where there is none
+    const add = (cat, key, v, file, i, sure = true, pair = null) => found.push({ cat, key, v, pair, file: file.path, line: file.src.slice(0, i).split('\n').length, sure });
+
+    // 1. where the texts are
+    const tables = [], sentences = [], patterns = [];
+    const paired = new Map();
+    for (const f of read) {
+      const m = LANG.exec(f.path);
+      if (m) { const k = f.path.slice(0, m.index) + '*' + f.path.slice(m.index + m[0].length); if (!paired.has(k)) paired.set(k, {}); paired.get(k)[m[2].toLowerCase()] ??= f; }
+    }
+    const root = (f) => {
+      const at = f.json ? 0 : f.toks.findIndex((t, k) => is(t, '{') && ((f.toks[k - 1]?.v === 'default') || (is(f.toks[k - 1], '=') && f.toks[k - 2]?.v === 'exports')));
+      return at >= 0 && is(f.toks[at], '{') ? object(f.toks, f.close, at) : null;
+    };
+    for (const p of paired.values()) {
+      if (!p.nl || !p.en) continue;
+      const nl = root(p.nl), en = root(p.en);
+      if (nl && en) tables.push({ name: null, nl, en, nlFile: p.nl, enFile: p.en });
+    }
+    const inTable = (f, i) => tables.some((x) => (x.nlFile === f && i >= x.nl.i && i < x.nl.e) || (x.enFile === f && i >= x.en.i && i < x.en.e));
+    for (const f of read) {
+      const named = new Map(), done = new Set();
+      f.toks.forEach((t, k) => {
+        if ((t.t === 'id' || t.t === 'str') && t.v === 'nl' && is(f.toks[k + 1], ':')) {
+          const open = f.parent[k];
+          if (open < 0 || !is(f.toks[open], '{') || done.has(open)) return;
+          done.add(open);
+          const o = object(f.toks, f.close, open), nl = o?.props.get('nl'), en = o?.props.get('en');
+          if (!nl || !en || inTable(f, nl.i)) return;
+          let n = open - 1;
+          while (n > 0 && !is(f.toks[n], '=') && !is(f.toks[n], ':') && !is(f.toks[n], ';')) n--;
+          tables.push({ name: is(f.toks[n], '=') ? nameBefore(f.toks, n) : null, nl, en, nlFile: f, enFile: f });
+          return;
+        }
+        // const EN = {…}, Object.assign(EN, {…}), window.X_EN = {…}
+        if (t.t !== 'id' || !is(f.toks[k + 2], '{') || !(is(f.toks[k + 1], '=') || (is(f.toks[k + 1], ',') && f.toks[k - 2]?.v === 'assign'))) return;
+        const m = /^(|.*_)(nl|en)$/i.exec(t.v);
+        if (!m || inTable(f, t.i)) return;
+        const o = object(f.toks, f.close, k + 2);
+        if (!o || !o.props.size) return;
+        const lang = m[2].toLowerCase(), other = named.get(m[1] + (lang === 'nl' ? 'en' : 'nl'));
+        if (lang === 'en' && looksDutchKeyed(o)) sentences.push({ file: f, node: o });
+        else if (other) tables.push({ name: null, [lang]: o, [lang === 'nl' ? 'en' : 'nl']: other, nlFile: f, enFile: f });
+        else named.set(m[1] + lang, o);
+      });
+      // [/^Vraag (\d+)$/, 'Question $1'] in a list called EN_RE
+      f.toks.forEach((t, k) => {
+        if (t.t !== 'id' || !/^(.*_)?EN_RE$/.test(t.v)) return;
+        const open = [k + 2, k + 3].find((x) => is(f.toks[x], '[') || is(f.toks[x], '('));
+        if (open === undefined || !f.close.has(open)) return;
+        for (let x = open; x < f.close.get(open); x++) if (f.toks[x].t === 're' && is(f.toks[x - 1], '[')) try { patterns.push(new RegExp(f.toks[x].v, f.toks[x].flags)); } catch { /* not a valid pattern */ }
+      });
+      if (f.json && !tables.some((x) => x.nlFile === f || x.enFile === f) && /en/i.test(LANG.exec(f.path)[2])) { const o = root(f); if (o && looksDutchKeyed(o)) sentences.push({ file: f, node: o }); }
+    }
+    if (!tables.length && !sentences.length) return { found, stats: { texts: 0, files: read.length }, mode: 'none' };
+
+    // 2. both languages next to each other
+    for (const x of tables) compare(x.nl, x.en, [], x);
+    function compare(nl, en, path, x) {
+      const name = path.join('.') || x.name || 'nl/en';
+      const say = (cat, key, v, node = nl, file = x.nlFile, sure) => add(cat, key, { k: name, ...v }, file, node.at ?? node.i, sure, [show(nl), show(en)]);
+      if (nl.kind === 'obj' && en.kind === 'obj') {
+        for (const [node, file] of [[nl, x.nlFile], [en, x.enFile]]) for (const [k, i] of node.twice) add('diff', 'twice', { k: [...path, k].join('.') }, file, i);
+        for (const [k, v] of nl.props) if (en.props.has(k)) compare(v, en.props.get(k), [...path, k], x); else if (!en.spread) add('missing', 'noEn', { k: [...path, k].join('.'), text: show(v) }, x.nlFile, v.at, true, [show(v), null]);
+        if (!nl.spread) for (const [k, v] of en.props) if (!nl.props.has(k)) add('missing', 'noNl', { k: [...path, k].join('.'), text: show(v) }, x.enFile, v.at, true, [null, show(v)]);
+        return;
+      }
+      if (nl.kind === 'other' || en.kind === 'other') return;
+      if (nl.kind === 'arr' && en.kind === 'arr') {
+        if (nl.items.length !== en.items.length) say('diff', 'length', { nl: nl.items.length, en: en.items.length });
+        else nl.items.forEach((v, i) => compare(v, en.items[i], [...path, i + 1], x));
+        return;
+      }
+      const text = { str: 1, tpl: 1 };
+      if (nl.kind !== en.kind && !(text[nl.kind] && text[en.kind])) return say('diff', 'kind', {});
+      if (nl.kind === 'fn') { if (nl.params !== en.params) say('diff', 'params', { nl: nl.params, en: en.params }); }
+      const a = plain(nl), b = plain(en);
+      if (!a.trim() !== !b.trim()) return add('missing', a.trim() ? 'emptyEn' : 'emptyNl', { k: name, text: a.trim() ? a : b }, a.trim() ? x.enFile : x.nlFile, (a.trim() ? en.at ?? en.i : nl.at ?? nl.i), true, [a.trim() ? a : null, b.trim() ? b : null]);
+      if (nl.kind === 'str' && en.kind === 'str' && holes(a) !== holes(b)) say('diff', 'holes', { nl: holes(a) || '–', en: holes(b) || '–' });
+      language(a, b, name, x.nlFile, nl.at ?? nl.i, x.enFile, en.at ?? en.i);
+    }
+    function language(a, b, name, nlFile, nlAt, enFile, enAt) {
+      if (dutch(b)) add('lang', 'enDutch', { k: name, text: b }, enFile, enAt, false, [a, b]);
+      else if (english(a)) add('lang', 'nlEnglish', { k: name, text: a }, nlFile, nlAt, false, [a, b]);
+    }
+
+    // 3. everything the code says outside those tables
+    const skip = new Map();
+    for (const [f, n] of [...tables.flatMap((x) => [[x.nlFile, x.nl], [x.enFile, x.en]]), ...sentences.map((s) => [s.file, s.node])]) {
+      if (!skip.has(f)) skip.set(f, []);
+      skip.get(f).push([n.i, n.e, functionsIn(n)]);
+    }
+    const hidden = (f, i) => (skip.get(f) || []).some(([a, b, open]) => i >= a && i < b && !open.some(([c, d]) => i >= c && i < d));
+    const within = (f, i) => (skip.get(f) || []).some(([a, b]) => i >= a && i < b);
+    const names = new Set(tables.map((x) => x.name).filter(Boolean));
+    const literal = new Set(), member = new Set(), heads = [], uses = [], loose = [], shown = [], chains = new Set(), fallback = new Set();
+    for (const f of read) {
+      if (f.json || TEST.test(f.path)) continue;
+      const direct = tables.some((x) => x.nlFile !== f && f.src.includes(x.nlFile.path.split('/').pop().replace(/\.\w+$/, '')));
+      const see = (toks) => {
+        const br = brackets(toks);
+        toks.forEach((t, k) => {
+          if (t.t === 'tpl') t.subs.forEach(see);
+          if (hidden(f, t.i)) return;
+          const p = toks[k - 1], n = toks[k + 1], call = is(p, '(') && toks[k - 2]?.t === 'id' ? toks[k - 2].v : null;
+          if (t.t === 'str') {
+            literal.add(t.v);
+            if (is(n, '+') && t.v) heads.push([t.v, '', CALLS.has(call) || lookup(toks, k)]);
+            else if (is(p, '+') && t.v) heads.push(['', t.v, false]);
+            const inCall = call || (is(p, '?') || is(p, ':') ? enclosingCall(toks, br, k) : null);
+            if (inCall && CALLS.has(inCall) && (is(n, ')') || is(n, ',') || is(n, ':'))) uses.push({ v: t.v, how: inCall, f, i: t.i });
+            else if (!within(f, t.i) && !(is(n, '.') && toks[k + 2]?.v === 'split')) loose.push({ v: t.v, f, i: t.i, log: call && /^(log|warn|error|info|Error)$/.test(call) });
+            if (t.v.includes('<')) html(markup(t.v), f, t.i);
+          }
+          if (t.t === 'tpl') {
+            heads.push([t.parts[0], t.parts[t.parts.length - 1], CALLS.has(call) || lookup(toks, k)]);
+            const text = t.parts.join('{*}');
+            if (text.includes('<')) html(markup(text), f, t.i); else if (!within(f, t.i)) loose.push({ v: text, f, i: t.i });
+          }
+          if (t.t === 'id' && is(p, '.')) {
+            member.add(t.v);
+            // t.sports[x] || x: a missing text has something to fall back on
+            const past = is(n, '[') ? br.close.get(k + 1) + 1 : -1;
+            if (past > 0 && (is(toks[past], '|') || (is(toks[past], '?') && is(toks[past + 1], '?')))) fallback.add(t.v);
+            if (direct) { let c = t.v; for (let q = k + 1; is(toks[q], '.') || is(toks[q], '!') || is(toks[q], '?'); q++) if (toks[q + 1]?.t === 'id') { c += '.' + toks[q + 1].v; q++; } chains.add(c); }
+          }
+          // TEXT[lang].key and TEXT.nl.key
+          if (t.t === 'id' && names.has(t.v)) {
+            const after = is(n, '[') ? br.close.get(k + 1) + 1 : is(n, '.') && /^(nl|en)$/.test(toks[k + 2]?.v) ? k + 3 : 0;
+            if (after && is(toks[after], '.') && toks[after + 1]?.t === 'id') uses.push({ v: toks[after + 1].v, how: t.v, f, i: toks[after + 1].i });
+          }
+          // const { a, b } = …
+          if (t.t === 'id' && br.parent[k] >= 0 && is(toks[br.parent[k]], '{') && is(toks[br.close.get(br.parent[k]) + 1], '=')) member.add(t.v);
+        });
+      };
+      const html = (m, file, fixed) => {
+        for (const a of m.attrs) {
+          const i = fixed ?? a.i;
+          literal.add(a.v);
+          if (DATA.test(a.name)) uses.push({ v: a.v, how: a.name, f: file, i });
+          else if (TEXT_ATTR.has(a.name)) shown.push({ v: squeeze(decode(a.v)), f: file, i, tag: a.name, own: !a.tag || OWN.test(a.tag.attrs) });
+        }
+        for (const x of m.texts) if (!x.v.includes('{{')) shown.push({ v: x.v, f: file, i: fixed ?? x.i, tag: x.tag?.name || '', own: !!x.tag && OWN.test(x.tag.attrs), closed: x.closed && !!x.tag });
+      };
+      see(f.toks);
+      if (f.page) {
+        const m = markup(f.page);
+        html(m, f);
+        if (f.vue) {
+          for (const a of m.attrs) if (/^[:@#]|^v-/.test(a.name)) see(shift(lex(decode(a.v)), a.i));
+          for (const x of f.page.matchAll(/\{\{([\s\S]*?)\}\}/g)) see(shift(lex(x[1]), x.index + 2));
+        }
+      }
+    }
+
+    const cut = (s) => s.replace(/\d+(?:[.,]\d+)*/g, '{#}');
+    const dict = new Map();
+    for (const s of sentences) for (const [k, node] of s.node.props) if (!dict.has(k)) dict.set(k, { node, file: s.file });
+    const escaped = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const translated = (v) => patterns.some((r) => r.test(v)) || [v, decode(v), escaped(v)].map(squeeze).some((x) => dict.has(x) || dict.has(cut(x))) || dict.has(v);
+    const all = tables.map((x) => { const nl = leaves(x.nl), en = leaves(x.en), seen = new Set(nl.map((l) => l.path.join('.'))); return { x, list: [...nl.map((l) => ({ ...l, file: x.nlFile })), ...en.filter((l) => !seen.has(l.path.join('.'))).map((l) => ({ ...l, file: x.enFile }))] }; });
+    const known = new Set(all.flatMap((a) => a.list.flatMap((l) => l.path.map((_, i) => l.path.slice(0, i + 1).join('.')))));
+
+    // 4. used in the code, but not in the table
+    const by = new Map();
+    for (const u of uses) { if (!by.has(u.how)) by.set(u.how, []); by.get(u.how).push(u); }
+    const accessors = new Set();
+    for (const [how, list] of by) {
+      const good = list.filter((u) => known.has(u.v) || translated(u.v)).length;
+      if (!good || good < list.length / 2) continue; // this function or attribute is something else here
+      accessors.add(how);
+      const said = new Set();
+      for (const u of list) {
+        if (known.has(u.v) || translated(u.v) || said.has(u.v) || (dict.size && !/[a-zà-ÿ]{3}/i.test(decode(u.v).replace(/<[^>]*>/g, ' ')))) continue; // a formula or symbol needs no translation
+        said.add(u.v);
+        if (dict.size && !tables.length) add('missing', 'noDict', { text: squeeze(u.v) }, u.f, u.i, true, [u.v, null]); else add('missing', 'noKey', { k: u.v, how }, u.f, u.i);
+      }
+    }
+
+    // 5. in the table, but not used in the code
+    const hit = (k) => heads.some(([a, b, sure]) => (a.length > (sure ? 0 : 2) || (!a && b.length > 2)) && k.length >= a.length + b.length && k.startsWith(a) && k.endsWith(b));
+    const composed = (k) => heads.some(([a]) => a.trim().length > 3 && k.startsWith(cut(a))); // 'Elements on ' + page
+    for (const { x, list } of all) {
+      const deep = list.filter((l) => l.path.length > 1);
+      const byPath = deep.length > 0 && deep.filter((l) => literal.has(l.path.join('.'))).length > deep.length * 0.2;
+      for (const l of list) {
+        if (!l.path.length) continue;
+        const full = l.path.join('.'), above = l.path.map((_, i) => l.path.slice(0, i + 1).join('.'));
+        const used = byPath
+          ? above.some((p) => literal.has(p) || chains.has(p)) || hit(full)
+          : literal.has(l.path[0]) || member.has(l.path[0]) || literal.has(full) || hit(l.path[0]) || hit(full);
+        if (!used) add('unused', 'unused', { k: full, text: show(l.node) }, l.file, l.node.at ?? x.nl.i, false, ['nl', 'en'].map((g) => { const n = l.path.reduce((o, k) => o?.props?.get(k), x[g]); return n ? show(n) : null; }));
+      }
+    }
+
+    if (dict.size) {
+      const corpus = squeeze(decode(read.filter((f) => !TEST.test(f.path)).map((f) => {
+        let s = f.src;
+        for (const [a, b] of skip.get(f) || []) s = s.slice(0, a) + s.slice(a, b).replace(/[^\n]/g, ' ') + s.slice(b);
+        return s;
+      }).join('\n').replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(['"`])/g, '$1')));
+      const seen = new Set(sentences.flatMap((s) => s.node.twice.map(([k, i]) => { add('diff', 'twiceDict', { text: k }, s.file, i, true, [k, show(s.node.props.get(k))]); return k; })));
+      for (const [k, { node, file }] of dict) {
+        const v = node.kind === 'str' ? node.v : null;
+        if (k !== k.trim()) add('diff', 'edge', { text: k }, file, node.at, false, [k, show(node)]);
+        if (v !== null) {
+          if (!v.trim() && k.trim()) add('missing', 'noDict', { text: k }, file, node.at, true, [k, null]);
+          else if (holes(k.replace(/\{\d+\}/g, '')) !== holes(v.replace(/\{\d+\}/g, '')) && !/\{\d+\}/.test(v)) add('diff', 'holesDict', { text: k, nl: holes(k) || '–', en: holes(v) || '–' }, file, node.at, true, [k, v]);
+          if (dutch(v)) add('lang', 'enDutchDict', { text: v }, file, node.at, false, [k, v]);
+        }
+        const parts = decode(k).split(/\{[#*\d]+\}|<[^>]*>/).map((s) => squeeze(s).replace(/^[^\wÀ-ÿ]+|[^\wÀ-ÿ]+$/g, '')).filter((s) => words(s).length);
+        const there = (s, whole) => { for (let i = corpus.indexOf(s); i >= 0; i = corpus.indexOf(s, i + 1)) if (!whole || (!/[\wà-ÿ]/i.test(corpus[i - 1] || ' ') && !/[\wà-ÿ]/i.test(corpus[i + s.length] || ' '))) return true; return false; };
+        if (!seen.has(k) && parts.length && !composed(k) && !parts.every((s) => there(s, parts.length === 1 && s === k))) add('unused', 'unusedDict', { text: k }, file, node.at, false, [k, show(node)]);
+      }
+      // Without a function such as t(), headings and buttons are the texts that surely reach the page.
+      if (!accessors.size) {
+        const said = new Set();
+        for (const s of shown) {
+          if (!s.closed || !/^(h[1-6]|button|label|legend|summary|th)$/.test(s.tag) || s.v.includes('{*}') || /^([A-Z]{2,3}|Nederlands|English|Deutsch|Français)$/.test(s.v) || !words(s.v).length || said.has(s.v) || translated(s.v)) continue;
+          said.add(s.v);
+          add('missing', 'noDict', { text: s.v }, s.f, s.i, false, [s.v, null]);
+        }
+      }
+    } else {
+      // 6. Dutch or English text in the code itself
+      const said = new Set();
+      for (const s of [...shown.filter((x) => !x.own), ...loose.filter((x) => !x.log)]) {
+        if (EXAMPLE.test(s.f.path)) continue; // an example report is Dutch on purpose
+        const v = squeeze(s.v);
+        if (said.has(v) || words(v).length < 2 || /[;=]|\w\(|[.#]\w+ *\{|\w\|\w/.test(v) || !dutch(v)) continue;
+        said.add(v);
+        { const text = v.replaceAll('{*}', '…'); add('lang', 'fixed', { text }, s.f, s.i, false, [text, null]); }
+      }
+    }
+    for (const f of found) if (f.key === 'noEn' || f.key === 'noNl') { const p = f.v.k.split('.'); if (p.length > 1 && fallback.has(p[p.length - 2])) { f.key += 'Back'; f.sure = false; } }
+    const order = ['missing', 'diff', 'unused', 'lang'];
+    found.sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat) || b.sure - a.sure || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
+    return { found, mode: dict.size ? 'sentences' : 'keys', stats: { texts: dict.size + all.reduce((n, a) => n + a.list.length, 0), files: read.length } };
+  }
+
+  const nameBefore = (toks, n) => { // the name in: const TEXT: Record<…> = {
+    let k = n - 1;
+    while (k > 0 && !/^(const|let|var)$/.test(toks[k].v) && !is(toks[k], ';') && n - k < 40) k--;
+    return /^(const|let|var)$/.test(toks[k]?.v) ? toks[k + 1].v : toks[n - 1]?.t === 'id' ? toks[n - 1].v : null;
+  };
+  const looksDutchKeyed = (o) => { const k = [...o.props.keys()]; return k.filter((x) => /[^\w.$-]/.test(x) || /^[A-ZÀ-Þ][a-zà-ÿ]/.test(x)).length > k.length / 2; };
+  const lookup = (toks, k) => is(toks[k - 1], '[') && k > 1 && (toks[k - 2].t === 'id' || is(toks[k - 2], ']')); // t['p' + n]
+  const enclosingCall = (toks, br, k) => { const p = br.parent[k]; return p > 0 && is(toks[p], '(') && toks[p - 1].t === 'id' ? toks[p - 1].v : null; };
+  const shift = (toks, by) => { for (const t of toks) { t.i += by; t.e += by; if (t.subs) t.subs.forEach((s) => shift(s, by)); } return toks; };
+  const plain = (n) => (n.kind === 'str' ? n.v : n.kind === 'tpl' ? n.parts.join(' … ') : n.kind === 'fn' ? n.texts.join(' ') : '');
+  const show = (n) => (n.kind === 'arr' ? n.items.map(show).join(' / ') : n.kind === 'obj' ? [...n.props.keys()].join(', ') : plain(n));
+
+  function open(f) {
+    const src = f.text, json = /\.json$/i.test(f.path), vue = /\.(vue|svelte)$/i.test(f.path);
+    let code = src, page = '';
+    if (vue || /\.html?$/i.test(f.path)) { // keep every offset the same: blank out what is not code, or not page
+      let last = 0; code = '';
+      for (const m of src.matchAll(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+        const start = m[1] ? m.index + m[0].indexOf('>') + 1 : 0, body = m[2] || '';
+        code += blank(src.slice(last, m.index)) + (m[1] && /script/i.test(m[1]) ? blank(src.slice(m.index, start)) + body + blank(src.slice(start + body.length, m.index + m[0].length)) : blank(m[0]));
+        page += src.slice(last, m.index) + blank(m[0]);
+        last = m.index + m[0].length;
+      }
+      code += blank(src.slice(last)); page += src.slice(last);
+    }
+    const toks = lex(code);
+    return { path: f.path, src, toks, page, vue, json, ...brackets(toks) };
+  }
+
+  // ---------- a folder with projects ----------
+  const IGNORE = new Set(['node_modules', 'dist', 'build', 'out', 'target', 'vendor', 'coverage', 'bin', 'obj', '__pycache__', 'venv']);
+  const ignored = (name) => name !== '.git' && (name.startsWith('.') || IGNORE.has(name));
+  const MARK = /^(\.git|package\.json|readme\.md|index\.html|build\.gradle(\.kts)?|pom\.xml|pyproject\.toml)$/i;
+  // paths: every path in the folder, with '/' and without the folder itself. Returns [{ name, dir }].
+  function projects(paths, rootName) {
+    const kids = new Map([['', new Set()]]);
+    for (const p of paths) { let dir = ''; for (const part of p.split('/')) { if (!kids.has(dir)) kids.set(dir, new Set()); kids.get(dir).add(part); dir = dir ? `${dir}/${part}` : part; } }
+    const under = (dir, k) => (dir ? `${dir}/${k}` : k), has = (dir, re) => [...(kids.get(dir) || [])].some((k) => re.test(k));
+    const out = [];
+    const walk = (dir, depth) => {
+      const subs = [...(kids.get(dir) || [])].filter((k) => kids.has(under(dir, k)) && !ignored(k) && k !== '.git');
+      const own = has(dir, MARK), holds = subs.filter((k) => has(under(dir, k), /^\.git$/)).length > 1;
+      if (own && !holds) { out.push({ name: dir ? dir.split('/').pop() : rootName, dir }); return; }
+      if (depth < 4) for (const k of subs) walk(under(dir, k), depth + 1);
+    };
+    walk('', 0);
+    return out.length ? out : [{ name: rootName, dir: '' }];
+  }
+
+  return { project, projects, wanted, ignored, lex };
+})();
+if (typeof module !== 'undefined') module.exports = Check;
+</script>
+<script>
+'use strict';
+// Two invented projects for the example button. Every kind of point occurs at least once.
+globalThis.Example = {
+  'plantenlogboek/index.html': `<h1 data-t="title"></h1>
+<button data-t="add"></button>
+<button data-t="export"></button>
+<p id="count"></p>
+`,
+  'plantenlogboek/text.js': `const TEXT = {
+  nl: {
+    title: 'Plantenlogboek',
+    add: 'Plant toevoegen',
+    count: '{n} planten',
+    water: 'Water geven op {day}',
+    old: 'Oude versie van het logboek',
+    empty: 'Nog geen planten',
+    tips: ['Geef niet te veel water', 'Zet de plant in het licht'],
+  },
+  en: {
+    title: 'Plant log',
+    add: 'Plant toevoegen aan het logboek',
+    count: '{n} plants',
+    water: 'Water on {date}',
+    old: 'Old version of the log',
+    tips: ['Do not water too much'],
+  },
+};
+`,
+  'plantenlogboek/app.js': `const t = (key, vars = {}) => TEXT[lang][key].replace(/\\{(\\w+)\\}/g, (_, k) => vars[k]);
+document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+$('count').textContent = plants.length ? t('count', { n: plants.length }) : t('empty');
+$('next').textContent = t('water', { day: 'maandag' });
+$('tips').append(...TEXT[lang].tips);
+$('error').textContent = 'Opslaan is niet gelukt';
+`,
+  'weerstation/index.html': '<h1 data-i18n="title"></h1>\n',
+  'weerstation/nl.json': '{\n  "title": "Weerstation"\n}\n',
+  'weerstation/en.json': '{\n  "title": "Weather station"\n}\n',
+};
+// Shown on the start page: the same text in Dutch and in English; null is a text that is missing.
+globalThis.Specimen = [['Plant toevoegen', 'Add plant'], ['Nog geen planten', null], ['Water geven op {day}', 'Water on {date}']];
+</script>
+<script>
+'use strict';
+// All words of the tool, in Dutch and English. In points: what is wrong, and what to do about it.
+globalThis.TEXT = {
+  nl: {
+    app: 'Vertaalcontrole', choose: 'Open een map', again: 'Opnieuw controleren', release: 'Laat de map los om te controleren',
+    startTitle: 'Welke tekst mist zijn vertaling?',
+    startText: 'Open de map van een project, of de map waar al je projecten in staan. Je ziet per project welke Nederlandse en Engelse teksten ontbreken, van elkaar afwijken of nergens worden gebruikt.',
+    example: 'Open het voorbeeld', privacy: 'Je code blijft op je eigen computer en wordt alleen gelezen.',
+    reading: 'Map lezen: {n} bestanden.', busy: 'Bezig met {name} ({i} van {n}).', done: '{name}: {n} bestanden gelezen.', nothing: 'Geen code gevonden in {name}.', folderOnly: 'Open een map, geen los bestand.', failed: 'De map lezen lukte niet. Probeer het met de knop Open een map.',
+    exampleName: 'Verzonnen voorbeeld',
+    verdict: '{n} punten in {m} projecten', verdictOne: '{n} punten in 1 project', verdict1: '1 punt', verdictOk: 'Geen punten gevonden', save: 'Lijst opslaan (CSV)', outFile: 'vertaalcontrole.csv',
+    project: 'Project', projects: 'Projecten', texts: 'Teksten', count: '{n} teksten, {m} punten', every: 'Alles', dutch: 'Nederlands', english: 'Engels', gap: 'ontbreekt', missing: 'Ontbreekt', diff: 'Wijkt af', unused: 'Ongebruikt', lang: 'Verkeerde taal',
+    missingText: 'Teksten die in één taal of in de tekstlijst ontbreken.', diffText: 'Teksten die in beide talen bestaan, maar niet bij elkaar passen.', unusedText: 'Teksten waar in de code geen verwijzing naar is gevonden.', langText: 'Teksten die in de verkeerde taal lijken te staan, of buiten de tekstlijst staan.',
+    noTexts: 'Zonder teksten in twee talen: {list}.', clean: 'Geen punten in dit project.', check: 'Nakijken', all: 'Toon alle {n}', file: 'Bestand', line: 'Regel', kind: 'Soort', what: 'Punt', text: 'Tekst', sure: 'Zeker', yes: 'ja', no: 'nakijken',
+    points: {
+      noEn: 'Geen Engelse tekst voor {k}', noNl: 'Geen Nederlandse tekst voor {k}', emptyEn: 'Engelse tekst is leeg bij {k}', emptyNl: 'Nederlandse tekst is leeg bij {k}',
+      noEnBack: 'Geen Engelse tekst voor {k}; de code heeft wel een terugval', noNlBack: 'Geen Nederlandse tekst voor {k}; de code heeft wel een terugval',
+      noKey: '{k} wordt gebruikt met {how}, maar staat niet in de tekstlijst', noDict: 'Geen Engelse vertaling',
+      twice: '{k} staat er twee keer; alleen de laatste telt', length: 'Lijst {k} heeft {nl} regels in het Nederlands en {en} in het Engels', kind: '{k} is in de ene taal een functie of lijst en in de andere niet',
+      params: 'Functie {k} vraagt {nl} waarden in het Nederlands en {en} in het Engels', holes: 'Invulplekken verschillen bij {k}: Nederlands {nl}, Engels {en}', twiceDict: 'Staat er twee keer; alleen de laatste telt', holesDict: 'Invulplekken verschillen: Nederlands {nl}, Engels {en}', edge: 'Begint of eindigt met een spatie, waardoor de code hem kan missen',
+      unused: '{k} wordt nergens gebruikt', unusedDict: 'Komt niet meer voor in de code',
+      enDutch: 'De Engelse tekst van {k} lijkt Nederlands', enDutchDict: 'De Engelse tekst lijkt Nederlands', nlEnglish: 'De Nederlandse tekst van {k} lijkt Engels', fixed: 'Nederlandse tekst staat los in de code, zonder vertaling',
+    },
+    limits: [
+      'Het programma herkent drie manieren om teksten te bewaren: een lijst met nl en en naast elkaar, twee bestanden zoals nl.json en en.json, en een Engels woordenboek met de Nederlandse zin als sleutel.',
+      'Bij “Nakijken” is het programma niet zeker. Een tekst kan bijvoorbeeld via een samengestelde naam worden gebruikt. Zoek de naam op in de code voordat je iets weghaalt.',
+      'Geen punten is geen garantie. Een tekst telt als gebruikt zodra zijn naam ergens in de code staat, ook als dat om iets anders gaat.',
+      'Of een vertaling klopt, beoordeelt het programma niet. Het kijkt alleen of een tekst in de verkeerde taal lijkt te staan.',
+      'Mappen als node_modules, dist en build, tests en samengevoegde bestanden worden overgeslagen. Kotlin, Java en Python worden niet gelezen.',
+    ],
+  },
+  en: {
+    app: 'Translation Checker', choose: 'Open a folder', again: 'Check again', release: 'Release the folder to check it',
+    startTitle: 'Which text is missing its translation?',
+    startText: 'Open the folder of one project, or the folder that holds all your projects. For each project you see which Dutch and English texts are missing, do not match or are not used anywhere.',
+    example: 'Open the example', privacy: 'Your code stays on your own computer and is only read.',
+    reading: 'Reading the folder: {n} files.', busy: 'Checking {name} ({i} of {n}).', done: '{name}: {n} files read.', nothing: 'No code found in {name}.', folderOnly: 'Open a folder, not a single file.', failed: 'Reading the folder failed. Try the Open a folder button.',
+    exampleName: 'Invented example',
+    verdict: '{n} points in {m} projects', verdictOne: '{n} points in 1 project', verdict1: '1 point', verdictOk: 'No points found', save: 'Save list (CSV)', outFile: 'translation-check.csv',
+    project: 'Project', projects: 'Projects', texts: 'Texts', count: '{n} texts, {m} points', every: 'All', dutch: 'Dutch', english: 'English', gap: 'missing', missing: 'Missing', diff: 'Different', unused: 'Unused', lang: 'Wrong language',
+    missingText: 'Texts that are missing in one language or in the text list.', diffText: 'Texts that exist in both languages but do not match.', unusedText: 'Texts for which no reference was found in the code.', langText: 'Texts that seem to be in the wrong language, or that are outside the text list.',
+    noTexts: 'Without texts in two languages: {list}.', clean: 'No points in this project.', check: 'Look at this', all: 'Show all {n}', file: 'File', line: 'Line', kind: 'Kind', what: 'Point', text: 'Text', sure: 'Certain', yes: 'yes', no: 'look at this',
+    points: {
+      noEn: 'No English text for {k}', noNl: 'No Dutch text for {k}', emptyEn: 'The English text of {k} is empty', emptyNl: 'The Dutch text of {k} is empty',
+      noEnBack: 'No English text for {k}; the code does have a fallback', noNlBack: 'No Dutch text for {k}; the code does have a fallback',
+      noKey: '{k} is used with {how}, but is not in the text list', noDict: 'No English translation',
+      twice: '{k} is there twice; only the last one counts', length: 'List {k} has {nl} lines in Dutch and {en} in English', kind: '{k} is a function or list in one language and not in the other',
+      params: 'Function {k} takes {nl} values in Dutch and {en} in English', holes: 'Placeholders differ in {k}: Dutch {nl}, English {en}', twiceDict: 'Is there twice; only the last one counts', holesDict: 'Placeholders differ: Dutch {nl}, English {en}', edge: 'Starts or ends with a space, so the code may not find it',
+      unused: '{k} is not used anywhere', unusedDict: 'No longer occurs in the code',
+      enDutch: 'The English text of {k} looks Dutch', enDutchDict: 'The English text looks Dutch', nlEnglish: 'The Dutch text of {k} looks English', fixed: 'Dutch text sits in the code itself, without a translation',
+    },
+    limits: [
+      'The program recognises three ways to store texts: a list with nl and en side by side, two files such as nl.json and en.json, and an English dictionary with the Dutch sentence as the key.',
+      'With “Look at this” the program is not certain. A text may be used through a composed name, for example. Search for the name in the code before you remove anything.',
+      'No points is no guarantee. A text counts as used as soon as its name appears anywhere in the code, even if that is about something else.',
+      'The program does not judge whether a translation is right. It only checks whether a text seems to be in the wrong language.',
+      'Folders such as node_modules, dist and build, tests and bundled files are skipped. Kotlin, Java and Python are not read.',
+    ],
+  },
+};
+</script>
+<script>
+'use strict';
+// The screen: opens a folder, runs check.js per project and shows the points.
+const CATS = ['missing', 'diff', 'unused', 'lang'], FIRST = 12;
+let source = null; // { name, example, list() } where list() gives [{ path, text() }] and can be read again
+let results = null, chosen = null, only = null, message = null, busy = false; // only: one category, or null for all
+let full = new Set(); // categories shown in full
+
+const point = (f) => TEXT[lang].points[f.key].replace(/\{(\w+)\}/g, (_, k) => f.v[k]);
+
+function render() {
+  $('start').hidden = !!results;
+  $('work').hidden = !results;
+  $('clear').disabled = !results;
+  $('again').hidden = !source?.again;
+  $('again').disabled = $('files').disabled = $('example').disabled = busy;
+  $('status').textContent = message ? t(message[0], { ...message[1], name: message[1]?.name ?? t('exampleName') }) : '';
+  $('specimen').replaceChildren(columns(), ...Specimen.map(spread));
+  if (!results) return;
+  const own = results.filter((r) => r.mode !== 'none'), none = results.filter((r) => r.mode === 'none');
+  const n = own.reduce((sum, r) => sum + r.found.length, 0), m = own.filter((r) => r.found.length).length;
+  $('verdict').textContent = n === 0 ? t('verdictOk') : n === 1 ? t('verdict1') : t(m === 1 ? 'verdictOne' : 'verdict', { n: num(n), m });
+  $('save').disabled = !n;
+  $('projects').replaceChildren(...own.map((r) => {
+    const b = el('button', { type: 'button', onclick: () => { chosen = r; only = null; full = new Set(); render(); $('project').scrollIntoView({ block: 'nearest' }); } },
+      el('span', {}, r.name), el('span', { className: r.found.some((f) => f.sure) ? 'warn' : 'dim' }, num(r.found.length)));
+    if (r === chosen) b.setAttribute('aria-current', 'true');
+    return el('li', {}, b);
+  }));
+  $('none').hidden = !none.length;
+  $('none').textContent = t('noTexts', { list: none.map((r) => r.name).join(', ') });
+  $('project').hidden = !chosen;
+  if (!chosen) return;
+  const has = CATS.filter((c) => chosen.found.some((f) => f.cat === c));
+  $('name').textContent = chosen.name;
+  $('count').textContent = t('count', { n: num(chosen.stats.texts), m: num(chosen.found.length) });
+  $('cats').replaceChildren(...(has.length > 1 ? [null, ...has] : []).map((c) => el('button', { type: 'button', ariaPressed: String(only === c), onclick: () => { only = c; render(); } },
+    c ? `${t(c)} ${num(chosen.found.filter((f) => f.cat === c).length)}` : t('every'))));
+  $('groups').replaceChildren(...(has.length ? has.filter((c) => !only || c === only).map(group) : [el('p', {}, t('clean'))]));
+}
+function group(cat) {
+  const list = chosen.found.filter((f) => f.cat === cat);
+  const shown = full.has(cat) ? list : list.slice(0, FIRST);
+  const box = el('section', {}, el('h3', {}, t(cat)), el('p', { className: 'dim' }, t(cat + 'Text')), columns(), el('ol', {}, ...shown.map(item)));
+  if (shown.length < list.length) box.append(el('button', { type: 'button', onclick: () => { full.add(cat); render(); } }, t('all', { n: num(list.length) })));
+  return box;
+}
+function item(f) {
+  const say = el('p', { className: 'say' }, el('b', {}, point(f)));
+  if (!f.sure) say.append(' ', el('em', {}, t('check')));
+  const li = el('li', { className: f.sure ? 'sure' : '' }, el('div', { className: 'about' }, say, el('code', {}, `${f.file}:${f.line}`)));
+  if (f.pair) li.append(spread(f.pair));
+  return li;
+}
+// The two languages next to each other, with an open place where a text is missing.
+const columns = () => el('div', { className: 'spread names', ariaHidden: 'true' }, el('span', {}, t('dutch')), el('span', {}, t('english')));
+function spread(pair) {
+  return el('div', { className: 'spread' }, ...pair.map((s, i) => {
+    if (s === null) return el('p', { className: 'gap' }, t('gap'));
+    const short = s.length > 260 ? s.slice(0, 260) + '…' : s;
+    return el('p', { lang: i ? 'en' : 'nl', ariaLabel: `${t(i ? 'english' : 'dutch')}: ${short}` }, ...short.split(/(\{[^{}]*\})/).map((x, k) => (k % 2 ? el('mark', {}, x) : x)));
+  }));
+}
+
+// ---------- checking ----------
+const pause = () => new Promise((r) => setTimeout(r)); // lets the browser draw the progress
+const say = async (...m) => { message = m; $('status').textContent = t(m[0], m[1]); await pause(); };
+async function run(next) {
+  if (busy) return;
+  busy = true;
+  const before = chosen?.name;
+  render();
+  try {
+    const files = await next.list(), paths = files.map((f) => f.path), found = [];
+    const projects = Check.projects(paths, next.name ?? t('exampleName'));
+    let read = 0;
+    for (const [i, p] of projects.entries()) {
+      if (!next.example) await say('busy', { name: p.name, i: i + 1, n: projects.length });
+      const mine = files.filter((f) => (!p.dir || f.path.startsWith(p.dir + '/')) && Check.wanted(f.path));
+      const texts = [];
+      for (const f of mine) texts.push({ path: p.dir ? f.path.slice(p.dir.length + 1) : f.path, text: await f.text() });
+      read += mine.length;
+      found.push({ name: p.name, ...Check.project(texts) });
+    }
+    if (read) {
+      results = found.sort((a, b) => a.name.localeCompare(b.name));
+      source = next;
+      full = new Set(); only = null;
+      chosen = results.find((r) => r.name === before && r.mode !== 'none') || results.find((r) => r.found.length) || results.find((r) => r.mode !== 'none') || null;
+      message = ['done', { name: next.name, n: num(read) }];
+    } else message = ['nothing', { name: next.name }];
+  } catch (e) { console.warn(e); message = ['failed']; }
+  busy = false;
+  render();
+}
+
+// ---------- reading a folder ----------
+// Big folders such as node_modules are skipped while reading. Chrome and Edge give a folder that can be read again.
+const seen = async (out) => { if (out.length % 500 === 0) await say('reading', { n: num(out.length) }); };
+async function fromHandle(dir, path = '', out = []) {
+  for await (const h of dir.values()) {
+    if (Check.ignored(h.name)) continue;
+    if (h.kind === 'directory' && h.name !== '.git') await fromHandle(h, path + h.name + '/', out);
+    else { out.push({ path: path + h.name, text: async () => readText(await h.getFile()) }); await seen(out); }
+  }
+  return out;
+}
+async function fromEntry(dir, path = '', out = []) {
+  const reader = dir.createReader();
+  for (;;) {
+    const some = await new Promise((ok, no) => reader.readEntries(ok, no)); // at most 100 at a time
+    if (!some.length) return out;
+    for (const e of some) {
+      if (Check.ignored(e.name)) continue;
+      if (e.isDirectory && e.name !== '.git') await fromEntry(e, path + e.name + '/', out);
+      else { out.push({ path: path + e.name, text: async () => readText(await new Promise((ok, no) => e.file(ok, no))) }); await seen(out); }
+    }
+  }
+}
+const handle = (h) => run({ name: h.name, again: true, list: () => fromHandle(h) });
+
+$('files').onclick = async (e) => {
+  if (!globalThis.showDirectoryPicker) return; // the ordinary folder window of the browser
+  e.preventDefault();
+  try { const h = await showDirectoryPicker({ id: 'projects' }); seal(); await handle(h); } catch (x) { if (x.name !== 'AbortError') { message = ['failed']; render(); } }
+};
+$('files').onchange = (e) => {
+  const list = [...e.target.files].map((f) => ({ path: f.webkitRelativePath.split('/').slice(1).join('/'), f }));
+  const name = e.target.files[0]?.webkitRelativePath.split('/')[0];
+  e.target.value = '';
+  if (!list.length) return;
+  seal();
+  run({ name, list: async () => list.filter((x) => !x.path.split('/').some(Check.ignored)).map((x) => ({ path: x.path.replace(/(^|\/)\.git\/.*/, '$1.git'), text: () => readText(x.f) })) });
+};
+let depth = 0;
+const hint = (on) => { $('hint').hidden = !on; }, hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener('drop', async (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); depth = 0; hint(false);
+  const one = e.dataTransfer.items[0], entry = one?.webkitGetAsEntry?.(), wait = one?.getAsFileSystemHandle?.(); // both must be asked for right away
+  if (!entry?.isDirectory) { message = ['folderOnly']; return render(); }
+  seal();
+  const h = await Promise.resolve(wait).catch(() => null);
+  if (h) await handle(h); else await run({ name: entry.name, list: () => fromEntry(entry) });
+});
+
+$('again').onclick = () => run(source);
+$('example').onclick = () => run({ example: true, list: async () => [...Object.entries(Example).map(([path, text]) => ({ path, text: async () => text }))] });
+$('save').onclick = () => download(t('outFile'), Kit.toCsv([['project', 'kind', 'sure', 'what', 'text', 'file', 'line'].map((k) => t(k)),
+  ...results.flatMap((r) => r.found.map((f) => [r.name, t(f.cat), t(f.sure ? 'yes' : 'no'), point(f), f.v.text ?? '', f.file, f.line]))], lang));
+start();
+</script>
+</body>
+</html>
